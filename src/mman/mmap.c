@@ -48,7 +48,7 @@ struct wasm_mapping {
 static pthread_mutex_t mappings_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct wasm_mapping *mappings;
 
-const uintptr_t __wasm_fork_memory_advice_v1[8] = {
+const uintptr_t __wasm_fork_memory_advice[8] = {
 	1,
 	sizeof(struct wasm_mapping),
 	(uintptr_t)&mappings,
@@ -274,10 +274,6 @@ static long wasm_mmap_direct(uintptr_t requested, size_t rounded, int exact,
 	return (long)mapping->address;
 }
 
-long __wasm_mmap(size_t rounded)
-{
-	return wasm_mmap_direct(0, rounded, 0, 0, 0);
-}
 
 /* Internal bring-up primitive, not a Linux UAPI or a stable Wasm export.
  * The synchronous initializer may copy into fresh backing but must not retain
@@ -302,8 +298,8 @@ long __wasm_mmap_initialized(size_t rounded,
  * Keeping the old export preserves execution of modules built against the
  * first ABI.
  */
-long __wasm_mmap_v2(uintptr_t address, size_t rounded, int prot, int flags,
-		    int fd, uintptr_t pgoff)
+long __wasm_mmap(uintptr_t address, size_t rounded, int prot, int flags,
+		 int fd, uintptr_t pgoff)
 {
 	(void)prot;
 	(void)fd;
@@ -780,7 +776,7 @@ long __wasm_madvise(uintptr_t begin, size_t rounded, int advice)
 	int error;
 
 	if (advice == MADV_WIPEONFORK || advice == MADV_KEEPONFORK)
-		return -EOPNOTSUPP;
+		return wasm_madvise_fork(begin, rounded, advice);
 	if ((begin & (PAGESIZE - 1)) || (rounded & (PAGESIZE - 1)) ||
 	    ((advice < MADV_NORMAL || advice > MADV_DONTNEED) && advice != MADV_FREE) ||
 	    begin > UINTPTR_MAX - rounded)
@@ -815,14 +811,6 @@ out_advice:
 	return error;
 }
 
-/* New private advice ABI. Older hosts continue using __wasm_madvise and
- * explicitly reject WIPEONFORK/KEEPONFORK rather than silently ignoring them. */
-long __wasm_madvise_v2(uintptr_t begin, size_t rounded, int advice)
-{
-	if (advice == MADV_WIPEONFORK || advice == MADV_KEEPONFORK)
-		return wasm_madvise_fork(begin, rounded, advice);
-	return __wasm_madvise(begin, rounded, advice);
-}
 
 /* Internal direct-memory resize; no public libc entry or execution export is
  * enabled merely by defining this helper. Preparation may allocate, so keep
@@ -959,9 +947,9 @@ out:
 
 /* Private DONTUNMAP ABI. Preserve the original live mapping and replace only
  * the requested bytes with zeroes after copying them to a disjoint destination.
- * This is deliberately separate from __wasm_mremap so older hosts and the
- * established resize ABI continue to reject DONTUNMAP. */
-long __wasm_mremap_dontunmap_v1(uintptr_t source, size_t old_length,
+ * This is deliberately separate from __wasm_mremap so the
+ * established resize ABI continues to reject DONTUNMAP. */
+long __wasm_mremap_dontunmap(uintptr_t source, size_t old_length,
 		size_t new_length, unsigned long flags, uintptr_t destination)
 {
 	const unsigned long required_flags = MREMAP_MAYMOVE | MREMAP_DONTUNMAP;

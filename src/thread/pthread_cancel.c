@@ -8,7 +8,7 @@
 
 hidden long __cancel(), __syscall_cp_c();
 #ifdef __wasm__
-__attribute__((import_module("linux_signal_cancel_v1"), import_name("abi")))
+__attribute__((import_module("linux_signal_cancel"), import_name("abi")))
 hidden int __wasm_signal_cancel_abi(void);
 #endif
 

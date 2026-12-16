@@ -42,15 +42,15 @@ static int _brk(void *end)
  * Immutable pointer-width slots describe offsets in this process memory.
  * Keep the original allocator's monotonic rule: mmap borrows this heap arena.
  */
-__attribute__((export_name("__wasm_brk_layout_v1")))
-uintptr_t __wasm_brk_layout_v1(void)
+__attribute__((export_name("__wasm_brk_layout")))
+uintptr_t __wasm_brk_layout(void)
 {
 	static void *const layout[3] = { &__heap_end, &__global_base, &__data_end };
 	return (uintptr_t)layout;
 }
 
-__attribute__((export_name("__wasm_brk_update_v1")))
-uintptr_t __wasm_brk_update_v1(uintptr_t requested)
+__attribute__((export_name("__wasm_brk_update")))
+uintptr_t __wasm_brk_update(uintptr_t requested)
 {
 	if (pthread_mutex_lock(&mutex)) return (uintptr_t)current;
 	if (requested) (void)wasm_set_break((void *)requested);

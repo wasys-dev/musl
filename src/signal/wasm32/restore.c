@@ -7,14 +7,14 @@
 __attribute__((import_module("linux"), import_name("copy_siginfo")))
 int __wasm_copy_siginfo(siginfo_t *);
 
-__attribute__((import_module("linux_signal_v1"), import_name("frame")))
+__attribute__((import_module("linux_signal"), import_name("frame")))
 int __wasm_copy_signal_frame(stack_t *, sigset_t *);
-__attribute__((import_module("linux_signal_v1"), import_name("finish")))
+__attribute__((import_module("linux_signal"), import_name("finish")))
 int __wasm_finish_signal_frame(const stack_t *, const sigset_t *);
 
-/* Existing C-private restorer, exported only as a versioned execution entry.
+/* Existing C-private restorer, exported only as an execution entry.
  * No public header or application-facing function is introduced. */
-__attribute__((export_name("__wasm_signal_handler_v2")))
+__attribute__((export_name("__wasm_signal_handler")))
 hidden void __restore(uintptr_t fn, int sig)
 {
 	struct pthread *self = __pthread_self();
