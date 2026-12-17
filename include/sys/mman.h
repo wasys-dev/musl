@@ -128,9 +128,9 @@ int memfd_create (const char *, unsigned);
 void *mremap (void *, size_t, size_t, int, ...);
 #endif
 
-#ifndef __wasm__
 int mprotect (void *, size_t, int);
 
+#ifndef __wasm__
 int mlock (const void *, size_t);
 int munlock (const void *, size_t);
 int mlockall (int);
